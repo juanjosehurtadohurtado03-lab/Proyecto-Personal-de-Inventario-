@@ -1,6 +1,6 @@
 from sqlalchemy import CheckConstraint, String, Integer, Boolean, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from models import Base, Stock_Movement, Sale_Detail
+from app.database.models import Base, Stock_Movement, Sale_Detail
 
 class Product(Base):
     __tablename__ = "product"
