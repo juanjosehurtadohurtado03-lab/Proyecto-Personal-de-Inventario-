@@ -1,7 +1,11 @@
 from sqlalchemy import CheckConstraint, String, Integer, Boolean, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.database.models import Base, Stock_Movement, Sale_Detail
+from .base import Base
+from typing import TYPE_CHECKING
 
+if TYPE_CHECKING:
+    from .stock_movements import Stock_Movement
+    from .sale_details import Sale_Detail
 class Product(Base):
     __tablename__ = "product"
     
@@ -20,5 +24,5 @@ class Product(Base):
     sale_details: Mapped[list["Sale_Detail"]] = relationship(back_populates="product")
     
     __table_args__ = (
-        CheckConstraint("precio > 0", name="check_price_positive")
+        CheckConstraint("precio > 0", name="check_price_positive"),
     )

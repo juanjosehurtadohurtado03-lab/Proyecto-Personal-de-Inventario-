@@ -6,8 +6,8 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class SaleSchema:
     num_caja: int
-    pay_method: str
-    state: str
+    metodo_pago: str
+    estado: str
     ref: str
 
 @dataclass
@@ -27,7 +27,7 @@ class ProductService:
                 return []
             return stock
 
-    def registrar_venta(self, sale: SaleSchema, sale_details: list[SaleDetailsSchema]):
+    def crear_venta(self, sale: SaleSchema, sale_details: list[SaleDetailsSchema]):
         with UnitOfWork(self.session_factory) as uow:
             total = 0
             productos_validados = {}
@@ -46,16 +46,16 @@ class ProductService:
             sale_id = uow.sale_repo.registrar_venta(
                 Sale(num_caja=sale.num_caja,
                     total=total,
-                    metodo_pago=sale.pay_method, 
+                    metodo_pago=sale.metodo_pago, 
                     ref=sale.ref, 
-                    estado=sale.state)
+                    estado=sale.estado)
                 )
             for detail in sale_details:
-                product = product[detail.product_id]
+                product = productos_validados[detail.product_id]
                 uow.sale_detail_repo.registrar_detalles_de_venta(
                     Sale_Detail(sku=detail.sku, 
                                 cant=detail.cant, 
-                                price_uni=product.precio, 
+                                precio_uni=product.precio, 
                                 subtotal=detail.cant * product.precio,
                                 sale_id=sale_id,
                                 product_id=detail.product_id)
@@ -65,8 +65,9 @@ class ProductService:
                     Stock_Movement(num_caja=sale.num_caja, 
                     motivo="Venta", 
                     delta_stock=-abs(detail.cant), 
-                    ref=sale.ref),
-                    product_id=detail.product_id
+                    ref=sale.ref,
+                    product_id=detail.product_id,
+                    sale_id=sale_id)
                 )
                 
             uow.commit()

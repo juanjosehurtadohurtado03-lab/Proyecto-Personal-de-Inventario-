@@ -1,4 +1,5 @@
-from app.database.models import Product
+from sqlalchemy import select, func
+from app.database.models import Sale, Sale_Detail, Stock_Movement
 
 def test_insert_movements(session_repo, session_services, data_test_product, data_test_movements):
     session_repo.add_all(data_test_product)
@@ -15,21 +16,34 @@ def test_insert_movements(session_repo, session_services, data_test_product, dat
     assert stock[0].sku == data_test_product[0].sku
     assert stock[0].total_stock >= 0
 
-# def test_sale_register(cursor, data_test_product, data_test_movements):
-#     for p in data_test_product:
-#         cursor.execute("INSERT INTO products (sku, name, description, categoria, unidad_medida, price, ubicacion) VALUES (%s, %s, %s, %s, %s, %s, %s)", (p[0], p[1], p[2], p[3], p[4], p[5], p[6]))
+def test_sale_register(session_repo, session_services, data_test_product, data_test_movements, data_test_sale_and_details, data_test_sale_and_details_schema):
+    session_repo.add_all(data_test_product)
+    session_repo.flush()
     
-#     for m in data_test_movements:
-#         cursor.execute("INSERT INTO stock_movements (num_caja, product_id, motivo, delta_stock, ref) VALUES (%s, %s, %s, %s, %s)", (m[0], m[1], m[2], m[3], m[4]))
+    session_repo.add_all(data_test_movements)
+    session_repo.commit()
     
-#     sale = Sale(1, 'Efectivo', 'Completada', 'REF-1234')
-#     sale_details = [Sale_details(1, 1, 'ALT-001', 2), Sale_details(1, 4, 'BEB-001', 3)]
+    session_services.crear_venta(data_test_sale_and_details_schema[0], data_test_sale_and_details_schema[1])
     
-#     registrar_venta(cursor, sale, sale_details)
-#     cursor.execute("SELECT id, num_caja, total, pay_method, state FROM sales")
-#     result = cursor.fetchone()
-#     print(repr(result))
-#     assert result[0] == 1 and result[1] == 1 and result[2] == 510 and result[3] == 'Efectivo'
-#     cursor.execute("EXPLAIN ANALYZE SELECT id, num_caja, total, pay_method, state FROM sales")
-#     for process in cursor.fetchall():
-#         print(repr(process))
+    stmt_sale = (select(Sale))
+    result_sale = session_repo.scalar(stmt_sale)
+    
+    stmt_detail = (select(Sale_Detail))
+    result_detail = session_repo.scalars(stmt_detail).all()
+    
+    stmt_detail_group = (select(Sale_Detail.sale_id,
+                            func.coalesce(func.sum(Sale_Detail.subtotal), 0).label("total"))
+                        .group_by(Sale_Detail.sale_id)
+                        .order_by(Sale_Detail.sale_id.asc()))
+    result_detail_group = session_repo.execute(stmt_detail_group).all()
+    
+    stmt_movement = (select(Stock_Movement)
+                    .where(Stock_Movement.sale_id == result_sale.id))
+    result_movement = session_repo.scalars(stmt_movement).all()
+    
+    assert result_sale is not None
+    assert len(data_test_sale_and_details_schema[1]) == len(result_detail)
+    assert result_sale.total == result_detail_group[0].total
+    for d in result_detail:
+        assert result_sale.id == d.sale_id
+    assert len(result_movement) > 0 

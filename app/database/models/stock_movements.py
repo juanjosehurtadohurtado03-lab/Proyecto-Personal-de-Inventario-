@@ -1,7 +1,11 @@
 from sqlalchemy import CheckConstraint, String, Integer, DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from models import Base, Product
+from .base import Base
 from datetime import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .products import Product
 
 class Stock_Movement(Base):
     __tablename__ = "stock_movement"
@@ -17,8 +21,11 @@ class Stock_Movement(Base):
     product_id: Mapped[int] = mapped_column(ForeignKey("product.id", ondelete="RESTRICT"),
                                             nullable=False,
                                             index=True)
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sale.id", ondelete="RESTRICT"), 
+                                        nullable=True,
+                                        index=True)
     product: Mapped["Product"] = relationship(back_populates="movimiento")
     
     __table_args__ = (
-        CheckConstraint("delta_stock != 0", name="movement_not_cero")
+        CheckConstraint("delta_stock != 0", name="movement_not_cero"),
     )

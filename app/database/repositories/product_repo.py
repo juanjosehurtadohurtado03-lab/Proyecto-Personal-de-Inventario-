@@ -1,6 +1,6 @@
 from sqlalchemy import select, func, Row
 from sqlalchemy.orm import Session
-from database.models import (Product, Stock_Movement)
+from app.database.models import (Product, Stock_Movement)
 
 class ProductRepository:
     def __init__(self, session: Session) -> None:

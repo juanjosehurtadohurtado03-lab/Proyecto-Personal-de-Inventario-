@@ -1,9 +1,11 @@
 from datetime import datetime
-from sqlalchemy import CheckConstraint, String, Integer, DateTime, ForeignKey, func
+from sqlalchemy import CheckConstraint, String, Integer, DateTime, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from models import Base, Sale_Detail
+from .base import Base
+from typing import TYPE_CHECKING
 
-
+if TYPE_CHECKING:
+    from .sale_details import Sale_Detail
 class Sale(Base):
     __tablename__ = "sale"
     
@@ -20,5 +22,5 @@ class Sale(Base):
     sale_details: Mapped[list["Sale_Detail"]] = relationship(back_populates="sale")
     
     __table_args__ = (
-        CheckConstraint("total > 0", name="the_total_not_cero")
+        CheckConstraint("total > 0", name="the_total_not_cero"),
     )

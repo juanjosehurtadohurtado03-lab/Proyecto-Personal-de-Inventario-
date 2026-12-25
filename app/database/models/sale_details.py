@@ -1,8 +1,11 @@
 from sqlalchemy import CheckConstraint, Integer, String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from models import Base, Product, Sale
+from .base import Base
+from typing import TYPE_CHECKING
 
-
+if TYPE_CHECKING:
+    from .products import Product
+    from .sales import Sale
 class Sale_Detail(Base):
     __tablename__ = "sale_detail"
     

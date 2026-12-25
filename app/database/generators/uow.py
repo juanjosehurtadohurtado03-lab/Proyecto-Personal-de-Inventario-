@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session, sessionmaker
-from database.repositories import (ProductRepository, StockMovementRepository, SaleRepository, SaleDetailRepository)
+from app.database.repositories import (ProductRepository, StockMovementRepository, SaleRepository, SaleDetailRepository)
 
 class UnitOfWork:
     def __init__(self, session_factory: sessionmaker[Session]):

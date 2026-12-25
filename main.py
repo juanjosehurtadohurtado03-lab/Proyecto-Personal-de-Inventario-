@@ -1,20 +1,21 @@
-from practice.Project_practice.app.service.services import auditar, registrar_venta, Sale, Sale_details
-from app.database.db import engine
-from app.database.models import Base
+from app.service.services import ProductService, SaleSchema, SaleDetailsSchema
+from app.database.db import engine, SessionLocal
+from app.database.models.base import Base
 
-sale = Sale(1, 'Efectivo', 'Completada', 'REF-1234')
-sale_details = [Sale_details(1, 1, 'ALT-001', 2), Sale_details(1, 4, 'BEB-001', 3)]
+sale = SaleSchema(1, 'Efectivo', 'Completada', 'REF-1234')
+sale_details = [SaleDetailsSchema(1, 1, 'ALI-001', 2), SaleDetailsSchema(1, 4, 'BEB-001', 3)]
 
-# if __name__ == "__main__":
-#     Base.metadata.create_all(engine)
-        
-        
-        
-#         stock_list = auditar(cursor)
-#         registrar_venta(cursor, sale, sale_details)
+if __name__ == "__main__":
+    Base.metadata.create_all(bind=engine)
     
-#     if not stock_list:
-#         print("Ningun producto tiene movimiento todavia.")
-#     else:
-#         for stock in stock_list:
-#             print(f"{stock[0]}: {stock[1]}")
+    service = ProductService(SessionLocal)
+    
+    stock_list = service.auditar()
+    
+    service.registrar_venta(sale, sale_details)
+    
+    if not stock_list:
+        print("Ningun producto tiene movimiento todavia.")
+    else:
+        for stock in stock_list:
+            print(f"{stock[0]}: {stock[1]}")

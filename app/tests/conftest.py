@@ -1,12 +1,10 @@
-import os
 import pytest
 from app.config import TEST_DATABASE_URL
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
-from app.database.models import Base, Product, Stock_Movement
-from app.service.services import ProductService
-
-TEST_DB = os.getenv("TEST_DB_NAME")
+from app.database.models.base import Base
+from app.database.models import Product, Stock_Movement, Sale, Sale_Detail
+from app.service.services import ProductService, SaleSchema, SaleDetailsSchema
 
 engine = create_engine(TEST_DATABASE_URL, echo=True)
 SessionLocal = sessionmaker(
@@ -27,6 +25,9 @@ def session_repo():
     try:
         yield session
     finally:
+        session.rollback()
+        session.execute(text("TRUNCATE TABLE product, stock_movement, sale, sale_detail RESTART IDENTITY CASCADE"))
+        session.commit()
         session.close()
 
 @pytest.fixture
@@ -50,3 +51,26 @@ def data_test_movements():
         Stock_Movement(num_caja=0, motivo='Inventario inicial', delta_stock=20, ref='COMPRA-001', product_id=3),
         Stock_Movement(num_caja=0, motivo='Inventario inicial', delta_stock=50, ref='COMPRA-002', product_id=4),
         Stock_Movement(num_caja=0, motivo='Inventario inicial', delta_stock=25, ref='COMPRA-002', product_id=5)]
+
+@pytest.fixture
+def data_test_sale_and_details():
+            return [Sale(num_caja=1,
+                total=510,
+                metodo_pago='Efectivo',
+                estado='Completada',
+                ref='REF-1234',
+                sale_details=[
+                Sale_Detail(product_id=1, sku='ALI-001', cant=2, precio_uni=120, subtotal=240), 
+                Sale_Detail(product_id=4, sku='BEB-001', cant=3, precio_uni=90, subtotal=270)]
+                        )
+                    ]
+
+@pytest.fixture
+def data_test_sale_and_details_schema():
+    sale = SaleSchema(num_caja=2, metodo_pago="Tarjeta", estado="Completado", ref="REF-9754")
+    
+    details = [SaleDetailsSchema(product_id=2, sku="ALI-002", cant=5),
+            SaleDetailsSchema(product_id=1, sku="ALI-001", cant=3)
+            ]
+    
+    return [sale, details]
